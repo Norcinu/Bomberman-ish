@@ -18,6 +18,10 @@
 
 Visualisation::Visualisation(void)
 {
+    window = nullptr;
+#ifdef USING_OPENGL
+    gl_context = nullptr;
+#endif
 	screen = nullptr;
 	screen_width  = 512;
 	screen_height = 512;
@@ -34,7 +38,11 @@ Visualisation::Visualisation(void)
 
 Visualisation::~Visualisation(void)
 {
-	SDL_FreeSurface(screen);
+    ClearGraphicSet();
+#ifdef USING_OPENGL
+    SDL_GL_DeleteContext(gl_context);
+#endif
+    SDL_DestroyWindow(window);
 	Quit(0);
 	SDL_Quit();
 }
@@ -45,8 +53,10 @@ bool Visualisation::Initialise(const int height, const int width, bool fscreen)
 	screen_width = width;
 	full_screen = fscreen;
 
-	if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) == -1)
-		return false;
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) == -1)
+    {
+        return false;
+    }
 
 #ifdef USING_OPENGL
 	SDL_GL_SetAttribute(SDL_GL_RED_SIZE,            8);
@@ -63,7 +73,19 @@ bool Visualisation::Initialise(const int height, const int width, bool fscreen)
 	SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES,  2);
 	SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
 
-	screen = SDL_SetVideoMode(screen_width, screen_height, screen_depth, SDL_OPENGL);
+    window = SDL_CreateWindow("Bomberman-ish", SDL_WINDOWPOS_CENTERED,
+        SDL_WINDOWPOS_CENTERED, screen_width, screen_height,
+        SDL_WINDOW_OPENGL | (full_screen ? SDL_WINDOW_FULLSCREEN : 0));
+    if (window == nullptr)
+    {
+        return false;
+    }
+
+    gl_context = SDL_GL_CreateContext(window);
+    if (gl_context == nullptr)
+    {
+        return false;
+    }
 
 	glEnable( GL_TEXTURE_2D );
 	glClearColor( 0.0f, 0.0f, 0.0f, 0.0f );
@@ -76,15 +98,20 @@ bool Visualisation::Initialise(const int height, const int width, bool fscreen)
 	glLoadIdentity();
 
 #else
-	if (!full_screen)
-		screen = SDL_SetVideoMode(screen_width, screen_height, screen_depth, 
-		SDL_HWSURFACE | SDL_DOUBLEBUF | SDL_ASYNCBLIT);
-	else
-		screen = SDL_SetVideoMode(screen_width, screen_height, screen_depth, 
-		SDL_HWSURFACE | SDL_DOUBLEBUF | SDL_ASYNCBLIT | SDL_FULLSCREEN);
-#endif 
+    window = SDL_CreateWindow("Bomberman-ish", SDL_WINDOWPOS_CENTERED,
+        SDL_WINDOWPOS_CENTERED, screen_width, screen_height,
+        full_screen ? SDL_WINDOW_FULLSCREEN : 0);
+    if (window == nullptr)
+    {
+        return false;
+    }
 
-	SDL_WM_SetCaption("Steven Gleed - Bomberman Client 2010 - 2011", nullptr);
+    screen = SDL_GetWindowSurface(window);
+    if (screen == nullptr)
+    {
+        return false;
+    }
+#endif
 	
 	return true;
 }
@@ -113,7 +140,8 @@ bool Visualisation::AddSprite( int * id, const std::string& file )
 	/*int colour_key = SDL_MapRGB(screen->format, 0, 255, 255);
 	SDL_SetColorKey(spr->RawSprite(), SDL_SRCCOLORKEY | SDL_RLEACCEL, colour_key);*/
 	int colour_key = SDL_MapRGB(screen->format, 255, 0, 255);
-	SDL_SetColorKey(spr->RawSprite(), SDL_SRCCOLORKEY | SDL_RLEACCEL, colour_key);
+	SDL_SetColorKey(spr->RawSprite(), SDL_TRUE, colour_key);
+    SDL_SetSurfaceRLE(spr->RawSprite(), 1);
 
 	printf("sprite added ok. ID = %d\n", *id);
 	return true;
@@ -137,7 +165,7 @@ void Visualisation::ClearScreen()
 	glClear(GL_COLOR_BUFFER_BIT);
     //glClearColor(128,128,128,0);
 #else
-	SDL_FillRect(SDL_GetVideoSurface(), nullptr, SDL_MapRGB(SDL_GetVideoSurface()->format, 0,0,0));
+	SDL_FillRect(screen, nullptr, SDL_MapRGB(screen->format, 0,0,0));
 #endif
 	
 }
@@ -217,9 +245,9 @@ void Visualisation::BeginScene()
 void Visualisation::EndScene()
 {
 #ifdef USING_OPENGL
-	SDL_GL_SwapBuffers();
+	SDL_GL_SwapWindow(window);
 #else
-	SDL_Flip(screen);
+	SDL_UpdateWindowSurface(window);
 #endif
 	CalculateFPS();
 }
@@ -292,6 +320,7 @@ void Visualisation::ClearGraphicSet()
 	while (!sprites.empty())
 	{
         --total_sprites;
+        delete sprites.back();
 		sprites.pop_back();
 	}
 }

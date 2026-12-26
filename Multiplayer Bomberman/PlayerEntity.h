@@ -1,7 +1,7 @@
 #ifndef PLAYERENTITY_H
 #define PLAYERENTITY_H
 
-#include "baseentity.h"
+#include "BaseEntity.h"
 #include <vector>
 
 class PlayerEntity : public BaseEntity

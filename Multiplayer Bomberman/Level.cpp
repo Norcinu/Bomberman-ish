@@ -1,8 +1,7 @@
 #include "Level.h"
 #include "Visualisation.h"
-#include <boost/bind.hpp>
-#include <boost/random.hpp>
-#include <boost/format.hpp>
+#include <algorithm>
+#include <sstream>
 #include <fstream>
 #include <ctime>
 #include "Logger.h"
@@ -82,17 +81,14 @@ bool Level::CheckTile( const math::Vector2& tile_position, rec::Rectangle& ent_r
 	auto tp = static_cast<int>(tile_position.x) / tile_width +
 		static_cast<int>(tile_position.y) / tile_height * num_tiles_wide;
 	
-#ifdef _DEBUG
-	using boost::format;
-	format f("tp : %d pos : %d"); 
-	f % tp % tiles[tp]->pos;
-	
-	std::string tile_positions = f.str();
-	LOG_APPEND(tile_positions.c_str());
-#endif
-
 	if (tp > tiles.size()-1 || tp < 0 || tile_position.x < 0 || tile_position.y < 0)
 		return false;
+
+#ifdef _DEBUG
+    std::ostringstream tile_positions;
+    tile_positions << "tp : " << tp << " pos : " << tiles[tp]->pos;
+    LOG_APPEND(tile_positions.str().c_str());
+#endif
 	
 	if (tiles[tp]->is_walkable)
 		return true;

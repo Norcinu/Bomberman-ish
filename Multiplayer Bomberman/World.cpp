@@ -14,7 +14,6 @@
 
 #include <algorithm>
 #include <fstream>
-#include <boost/bind.hpp>
 #include <functional>
 
 //EntitySystem entity_system;

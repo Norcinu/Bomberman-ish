@@ -1,5 +1,5 @@
 #include <cassert>
-#include <sdl.h>
+#include <SDL.h>
 #pragma warning(disable:4715)
 
 /*returns maximum or minimum of number*/

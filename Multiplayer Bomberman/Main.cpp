@@ -1,68 +1,73 @@
-#include <iostream>
-
-#include "Visualisation.h"
-#include "BitmapFont.h"
-#include "Level.h"
-#include "World.h"
-#include "Events.h"
-
-#include "Profiler.h"
-#include <string>
-
 #include "Engine.h"
 #include "SplashState.h"
-#include "Logger.h"
-#include "Common.h"
+#include "Visualisation.h"
 
-#ifdef __APPLE__
-#include "CoreFoundation/CoreFoundation.h"
-#endif
-
-#include <json/json.h>
+#include <filesystem>
+#include <iostream>
+#include <string>
 
 int main(int argc, char *argv[])
 {
-    json_object * str = json_object_new_string("cunt\n");
-    std::cout << "My string is " << json_object_get_string(str);
-#ifdef __APPLE__
-    CFBundleRef mainBundle = CFBundleGetMainBundle();
-    CFURLRef resourcesURL = CFBundleCopyResourcesDirectoryURL(mainBundle);
-    char path[PATH_MAX];
-    if (!CFURLGetFileSystemRepresentation(resourcesURL, TRUE, (UInt8 *)path, PATH_MAX))
-    {
-        // error!
-    }
-    CFRelease(resourcesURL);
-    
-    chdir(path);
-    std::cout << "Current Path: " << path << std::endl;
-#endif
-#ifdef _DEBUG
-#ifdef __LINUX__ // !!!! MOVE THIS TO MAIN STARTUP !!!!
-	const std::string delim = "/"
-#else
-	const std::string delim = "\\";
-#endif // __LINUX__
-	std::string log_file = "Logfiles" + delim + "tiles.txt";
-	LOG_SET_FILENAME(log_file.c_str());
-#endif // _DEBUG
-    std::cout << getwd << std::endl;
-	Engine engine;
-	if (!engine.Initialise())
-		return -1;
+    SDL_SetMainReady();
 
-	engine.ChangeState(SplashState::GetInstance());
+    if (argc == 2 && std::string(argv[1]) == "--smoke-test")
+    {
+        Visualisation renderer;
+        if (!renderer.Initialise(480, 640))
+        {
+            std::cerr << "SDL startup failed: " << SDL_GetError() << '\n';
+            return 1;
+        }
+
+        renderer.BeginScene();
+        renderer.EndScene();
+        return 0;
+    }
+
+    char *base_path = SDL_GetBasePath();
+    if (base_path != nullptr)
+    {
+        const std::filesystem::path executable_dir(base_path);
+        SDL_free(base_path);
+
+        if (std::filesystem::is_directory(executable_dir / "data"))
+        {
+            std::filesystem::current_path(executable_dir);
+        }
+    }
+
+    if (!std::filesystem::is_regular_file("data/bitmaps/splash.spr"))
+    {
+        std::cerr << "Missing game assets. Place the original data directory beside "
+            "the executable or set BOMBERMAN_DATA_DIR when configuring CMake.\n";
+        return 1;
+    }
+
+    Engine engine;
+    if (!engine.Initialise())
+    {
+        std::cerr << "SDL startup failed: " << SDL_GetError() << '\n';
+        return 1;
+    }
+
+    engine.ChangeState(SplashState::GetInstance());
+    if (!engine.IsRunning())
+    {
+        return 1;
+    }
 
     while (engine.IsRunning())
-	{
-		engine.HandleEvents();
-		engine.Update();
-		engine.Render();
-	}
+    {
+        engine.HandleEvents();
 
-#ifdef _DEBUG
-	LOG_WRITE_FILE;
-#endif
+        if (!engine.IsRunning())
+        {
+            break;
+        }
+
+        engine.Update();
+        engine.Render();
+    }
 
     return 0;
 }

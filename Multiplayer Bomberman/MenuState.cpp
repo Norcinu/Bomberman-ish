@@ -18,7 +18,10 @@ MenuState::~MenuState(void)
 
 bool MenuState::Initialise( Engine * eng )
 {
-    text_manager.Initialise("data\\fonts\\consola.ttf");
+    if (!text_manager.Initialise("data/fonts/consola.ttf"))
+    {
+        return false;
+    }
     //TextManager * text_manager = new TextManager;
     //SDL_Surface * surface = eng->GetRendererPtr()->GetScreenSurface();
     text_manager.AddMessage("Fuck off.", 1,1);

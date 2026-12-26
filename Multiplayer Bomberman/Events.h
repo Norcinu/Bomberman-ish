@@ -5,7 +5,7 @@
 #include <map>
 #include "maths.h"
 #include "MessageEvent.h"
-#include <boost/timer.hpp>
+#include "Timer.h"
 
 const int NUM_OF_KEYS = 10;
 
@@ -45,9 +45,9 @@ private:
 private:
 	bool running;
 	bool key_table[NUM_OF_KEYS];
-	std::map<char, INPUT_EVENTS> keymapping;
+	std::map<SDL_Keycode, INPUT_EVENTS> keymapping;
 	SDL_Event event;
-	boost::timer my_timer;
+	Timer my_timer;
 };
 
 class InputManager

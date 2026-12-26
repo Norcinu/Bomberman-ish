@@ -4,6 +4,7 @@
 #include <fstream>
 #include <vector>
 #include <cstdlib>
+#include <algorithm>
 #include <SDL_opengl.h>
 #include "Common.h"
 
@@ -56,18 +57,31 @@ bool Sprite::Load( const std::string& filename )
 	
 	while(std::getline(config, line)) 
 	{
-		size_t pos = line.find(" ")+1;
-        
-        // check for comments
-        if (line[0] == '#')
+        if (!line.empty() && line.back() == '\r')
+        {
+            line.pop_back();
+        }
+
+        if (line.empty() || line[0] == '#')
+        {
             continue;
+        }
+
+		size_t pos = line.find(" ")+1;
         
         std::string temp = line.substr(pos);
 		description.push_back(temp);
 	}
 
 	config.close();
-    auto st = description[0].substr(0, description[0].size()-1);
+    if (description.size() < 4)
+    {
+        std::cerr << "Invalid sprite config file: " << filename << '\n';
+        return false;
+    }
+
+    auto st = description[0];
+    std::replace(st.begin(), st.end(), '\\', '/');
 	sprite = SDL_LoadBMP(st.c_str());
     if (!sprite) {
         auto a  = SDL_GetError();
@@ -82,7 +96,8 @@ bool Sprite::Load( const std::string& filename )
 		return false;
 
 	Uint32 colourkey = SDL_MapRGB(sprite->format, 255, 0, 255);
-	SDL_SetColorKey(sprite, SDL_SRCCOLORKEY | SDL_RLEACCEL, colourkey);
+	SDL_SetColorKey(sprite, SDL_TRUE, colourkey);
+    SDL_SetSurfaceRLE(sprite, 1);
 
 #ifdef _DEBUG
 	printf ("sprite w = %d.\n", sprite->clip_rect.w);
@@ -135,9 +150,8 @@ bool Sprite::Load( const std::string& filename )
 
 void Sprite::Render( SDL_Surface * screen, const math::Vector2& frame, /*const*/ math::Vector2& position )
 {
-	assert(screen);
-
 #ifndef USING_OPENGL
+    assert(screen);
 	if (position.x < 0)
 		position.x = 0.f;
 

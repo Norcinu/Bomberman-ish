@@ -5,14 +5,6 @@
 
 #include <string>
 
-#ifdef _WIN32
-    #include <direct.h>
-    #define GET_CWD _getcwd
-#else
-    #include<unistd.h>
-    #define GET_CWD getwd
-#endif
-
 namespace common {
     static const std::string GRAPHIC_DIR = "data/bitmaps/";
     static const std::string SOUND_DIR   = "data/sounds/";

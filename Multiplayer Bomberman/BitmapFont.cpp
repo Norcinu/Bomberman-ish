@@ -30,7 +30,8 @@ bool BitmapFont::Initialise(const std::string& filename)
 		return false;
 
 	Uint32 bg_colour = SDL_MapRGB(bitmap->RawSprite()->format, 0, 255, 255);
-	SDL_SetColorKey(bitmap->RawSprite(), SDL_SRCCOLORKEY | SDL_RLEACCEL, bg_colour);
+	SDL_SetColorKey(bitmap->RawSprite(), SDL_TRUE, bg_colour);
+	SDL_SetSurfaceRLE(bitmap->RawSprite(), 1);
 	
 	int cellW = bitmap->RawSprite()->w / 16;
     int cellH = bitmap->RawSprite()->h / 16;

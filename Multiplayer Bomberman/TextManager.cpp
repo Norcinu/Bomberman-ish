@@ -13,20 +13,27 @@ TextManager::~TextManager(void)
         delete *it;
     }
 
-    TTF_CloseFont(font);
-    TTF_Quit();
+    if (font != nullptr)
+    {
+        TTF_CloseFont(font);
+        TTF_Quit();
+    }
 
     font = nullptr;
 }
 
 bool TextManager::Initialise( const std::string& font_file )
 {
-    TTF_Init();
+    if (TTF_Init() != 0)
+    {
+        return false;
+    }
     font = TTF_OpenFont(font_file.c_str(), font_size);
     
     if (font == nullptr)
     {
         std::cerr << "Error opening font file : " << font_file << std::endl;
+        TTF_Quit();
         return false;
     }
 
@@ -36,11 +43,8 @@ bool TextManager::Initialise( const std::string& font_file )
 void TextManager::AddMessage( const std::string& msg, int x, int y )
 {
     TextInfo * info = new TextInfo(msg, x, y);
-    info->font_colour.r = 0;
-    info->font_colour.g = 128;
-    info->font_colour.b = 0;
-    if (!info) 
-        std::cerr << "Error creating new text message : " << msg << std::endl;
+    info->font_colour = {0, 128, 0, 255};
+    info->background_colour = {0, 0, 0, 255};
     
     ui_text.push_back(info);
 }
@@ -49,6 +53,11 @@ void TextManager::Render(SDL_Surface * screen)
 {
     assert (screen != nullptr);
 
+    if (font == nullptr)
+    {
+        return;
+    }
+
     SDL_Surface * text_area;
     SDL_Rect position;
 
@@ -56,6 +65,10 @@ void TextManager::Render(SDL_Surface * screen)
     {
         text_area = TTF_RenderText_Shaded(font, (*it)->message.c_str(),  
             (*it)->font_colour, (*it)->background_colour);
+        if (text_area == nullptr)
+        {
+            continue;
+        }
     
        /* text_area = TTF_RenderText_Blended(font, (*it)->message.c_str(),  
             (*it)->font_colour);*/
@@ -64,6 +77,7 @@ void TextManager::Render(SDL_Surface * screen)
         position.y = (*it)->position_y;
 
         SDL_BlitSurface(text_area, NULL, screen, &position);
+        SDL_FreeSurface(text_area);
     }
 }
 

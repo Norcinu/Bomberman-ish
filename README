@@ -1,11 +1,73 @@
-************
-*  README  *
-************
+Bomberman-ish
+============
 
-Author: Steven Gleed.
+A small 2D Bomberman-style demo by Steven Gleed.
 
-This is a little 2D demo fairly similar to bomberman. Just made for fun and learning really.
+Build requirements
+------------------
 
-The demo uses Boost, SDL and FMOD libraries. 
+CMake 3.24+, a C++17 compiler (GCC, Clang, or modern Visual Studio), and
+Git. Ninja is required only for the supplied presets.
 
-It is written using Visual Studio 2010 I tried compiling my code in gcc(version 4.5.2) but it was quite broken and was really an after thought and I have no real intention of making it gcc compatible.
+The game now uses SDL2 and SDL2_ttf. CMake first looks for installed CMake
+packages, then downloads pinned releases and builds missing dependencies,
+including FreeType. The first configure needs internet access when packages
+are missing. Boost, FMOD, json-c, SDL 1.2, and machine-specific library paths
+are no longer required. Audio remains disabled as in the original source.
+
+Linux: install your compiler, CMake, Ninja, Git, and optionally the SDL2 and
+SDL2_ttf development packages (e.g. libsdl2-dev and libsdl2-ttf-dev on
+Debian/Ubuntu). Source-built SDL needs your platform's window-system
+development libraries for a graphical backend.
+
+macOS: install Xcode command-line tools, CMake, Ninja, and Git. Homebrew
+SDL2/SDL2_ttf packages are optional; pass their prefix in CMAKE_PREFIX_PATH
+if CMake cannot locate them.
+
+Windows: install Visual Studio 2022 or newer with Desktop development with
+C++. Open this folder directly in Visual Studio, or run the preset commands
+in a Developer Command Prompt with CMake, Ninja, and Git available.
+Fetched dependencies are built statically; DLLs from installed shared
+packages are copied beside the executable.
+
+Build and test
+--------------
+
+    cmake --preset debug
+    cmake --build --preset debug --parallel 4
+    ctest --preset debug
+
+Use "release" instead of "debug" for an optimized build. Without Ninja:
+
+    cmake -S . -B build/local
+    cmake --build build/local --config Release --parallel 4
+    ctest --test-dir build/local -C Release --output-on-failure
+
+Set -DBOMBERMAN_FETCH_DEPENDENCIES=OFF to require installed packages.
+Pass a package-manager toolchain via CMAKE_TOOLCHAIN_FILE if desired.
+BUILD_TESTING=OFF disables tests. BOMBERMAN_OPENGL=ON enables the original
+experimental OpenGL backend and requires desktop OpenGL; the default
+software surface renderer does not require OpenGL libraries.
+
+Run
+---
+
+    ./build/debug/bomberman
+
+The original game data is NOT included in this repository. Supply the
+original data directory with bitmaps/*.spr and their BMP images,
+levels/*.lvl, fonts/*.ttf, and any sounds. Configure with:
+
+    cmake --preset debug -DBOMBERMAN_DATA_DIR=/path/to/data
+    cmake --build --preset debug
+
+CMake copies it to data/ beside the executable, including configuration
+subdirectories for Visual Studio. Startup resolves assets relative to the
+executable, or falls back to data/ in the current working directory.
+Without assets the game reports an error and exits; the headless tests
+and "bomberman --smoke-test" still work. Tests use SDL's dummy drivers.
+W/A/S/D move, Space drops a bomb, and Escape/window close exits.
+
+The old VS2010 solution/project files have been replaced by CMake.
+The historical Xcode project and Objective-C map editor are not part of
+this game build; generate IDE projects with CMake instead.

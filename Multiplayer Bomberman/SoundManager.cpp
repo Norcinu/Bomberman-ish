@@ -1,4 +1,5 @@
 #include "SoundManager.h"
+#include <cstring>
 
 #pragma warning(disable:4018)
 

@@ -44,6 +44,10 @@ public:
     int GetNumberOfSprites() const { return total_sprites; }
 
 private:
+    SDL_Window * window;
+#ifdef USING_OPENGL
+    SDL_GLContext gl_context;
+#endif
 	SDL_Surface * screen;
 	bool full_screen;
 	int screen_width;

@@ -40,7 +40,7 @@ private:
     std::string name;
 
 #ifdef USING_OPENGL
-	GLuint texture;
+	GLuint texture = 0;
 	GLenum texture_format;
 	GLint  nOfColors;
 #endif
